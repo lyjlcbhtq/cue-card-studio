@@ -1,0 +1,89 @@
+1
+00:00:00,000 --> 00:00:05,929
+An errand can mean remembering several steps and finding the right
+words at a busy counter.
+
+2
+00:00:05,929 --> 00:00:08,523
+Cue Card Studio lets me prepare both.
+
+3
+00:00:09,363 --> 00:00:11,727
+This library visit has four editable cues.
+
+4
+00:00:11,727 --> 00:00:17,131
+I can select the help desk and change the words I would like to use
+there.
+
+5
+00:00:17,792 --> 00:00:21,971
+If I already have written directions, I can paste them here.
+
+6
+00:00:21,971 --> 00:00:27,290
+I decide which instructions to keep, and the original wording stays
+in my deck.
+
+7
+00:00:27,959 --> 00:00:31,099
+In practice, I see one step at a time.
+
+8
+00:00:31,099 --> 00:00:35,983
+If the desk has a line, I can open the backup plan I chose.
+
+9
+00:00:36,649 --> 00:00:41,050
+For one-switch access, a dashed outline visits the controls.
+
+10
+00:00:41,050 --> 00:00:45,451
+A single press of Space selects the highlighted action.
+
+11
+00:00:45,451 --> 00:00:47,407
+Escape pauses the scan.
+
+12
+00:00:48,068 --> 00:00:53,341
+Now I can turn the screen toward someone and show only my sentence in
+large type.
+
+13
+00:00:53,341 --> 00:00:57,956
+Reading aloud is optional and uses a local device voice when one is
+available.
+
+14
+00:00:58,618 --> 00:01:01,384
+The default workspace lasts for this tab.
+
+15
+00:01:01,384 --> 00:01:04,940
+Remembering a deck on this browser is my choice.
+
+16
+00:01:04,940 --> 00:01:07,311
+I can turn it off again.
+
+17
+00:01:07,971 --> 00:01:12,224
+I can print pocket cards or take a standalone page.
+
+18
+00:01:12,224 --> 00:01:16,051
+For this handoff, I am choosing just one phrase.
+
+19
+00:01:16,051 --> 00:01:19,879
+My other steps, photos and private notes stay out.
+
+20
+00:01:20,551 --> 00:01:25,580
+This is the actual downloaded page, reopened with networking and
+JavaScript disabled.
+
+21
+00:01:25,580 --> 00:01:30,189
+It contains the one sentence I chose and a neutral title.
