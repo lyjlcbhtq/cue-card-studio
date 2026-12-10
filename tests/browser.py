@@ -70,10 +70,36 @@ def mobile_task(browser, url):
     context.close()
 
 
+def switch_task(browser, url):
+    context = browser.new_context(viewport={"width": 1100, "height": 820}, reduced_motion="reduce")
+    page = context.new_page(); page.goto(url+"?switch=1",wait_until="networkidle")
+    # Advance the mock clock, never the application's selected step or scan index.
+    page.clock.install()
+    expect(page.locator(".scan-target")).to_have_attribute("data-act","next")
+    page.keyboard.press("Space")
+    expect(page.get_by_role("heading",name="Ask at the desk")).to_be_visible()
+    page.clock.fast_forward(2810)
+    expect(page.locator(".scan-target")).to_have_attribute("data-act","step-phrase")
+    page.keyboard.press("Enter")
+    expect(page.get_by_role("heading",name="I’m here to pick up a book I have on hold.")).to_be_visible()
+    page.keyboard.press("Escape")
+    expect(page.locator("#scan-state")).to_contain_text("Paused")
+    page.clock.fast_forward(9000)
+    expect(page.locator(".scan-target")).to_have_count(0)
+    page.keyboard.press("Space")
+    expect(page.locator(".scan-target")).to_have_attribute("data-act","phrase-next")
+    page.keyboard.press("Space")
+    expect(page.get_by_role("heading",name="Please give me a moment.")).to_be_visible()
+    page.keyboard.press("Tab")
+    expect(page.locator("#scan-state")).to_contain_text("Paused")
+    context.close()
+
+
 if __name__ == "__main__":
     with server() as url, sync_playwright() as runner:
         browser = runner.chromium.launch(channel="chrome", headless=True)
         plan_task(browser, url)
         mobile_task(browser, url)
+        switch_task(browser, url)
         browser.close()
-    print("Anonymous desktop authoring and touch rehearsal passed.")
+    print("Anonymous desktop authoring, touch rehearsal and single-switch navigation passed.")

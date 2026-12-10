@@ -5,11 +5,13 @@
   const sheet = document.querySelector("#sheet");
   const sheetContent = document.querySelector("#sheet-content");
   const storeKey = "cue-card-studio.saved.v1";
-  const defaultPrefs = { remember: false, large: false, contrast: false, reduce: false, delay: 2800 };
+  const defaultPrefs = { remember: false, large: false, contrast: false, reduce: false, delay: 2800, voice: "" };
+  const delays = [1500, 2800, 4500, 6500];
   let prefs = { ...defaultPrefs };
   let deck = D.template(), selected = 0, mode = "plan", phraseIndex = 0, reveal = false;
   let showReturn = "plan", restoreFocus = null, draftPhoto = null, photoBusy = false;
   let toastTimer, undo = null;
+  let practiceDone = false, focusDisplay = false;
   try {
     const saved = localStorage.getItem(storeKey);
     if (saved) {
@@ -25,6 +27,30 @@
   const step = () => deck.cues[selected];
   const currentPhrases = () => D.communication(deck, selected);
   const idFocus = id => { const item = document.getElementById(id); if (item) item.focus({ preventScroll: true }); };
+  const scanner = new CueSwitch(root, sheet, () => prefs.delay, () => mode==="practice" || mode==="show", startScan);
+  function startScan() {
+    if (!deck.cues.length && !deck.phrases.length) {notify("Add a step or phrase before starting a switch session.");return;}
+    if (sheet.open) close();
+    if (mode==="plan") {practiceDone=false;changeMode(deck.cues.length?"practice":"show");}
+    scanner.start();
+    announce("Switch scanning started. Press Space or Enter to select the outlined control.");
+  }
+  function scanBar() {
+    return '<section class="scan-bar" aria-label="One-switch controls"><div><strong>One-switch scan</strong><span id="scan-state">Off</span></div><div class="scan-actions">'+
+      button("scan-speed",(prefs.delay/1000)+" s per target","button secondary",'data-scan-order="70" aria-label="Change scan speed"')+
+      button("scan-toggle","Start scanning","button secondary",'data-scan-order="80"')+'</div></section>';
+  }
+  function localVoices() {
+    return ("speechSynthesis" in window ? speechSynthesis.getVoices() : []).filter(v=>v.localService);
+  }
+  function speak() {
+    const cards=currentPhrases(), phrase=cards[phraseIndex], voices=localVoices();
+    if(!phrase || !voices.length) {notify("No local reading voice is available on this device.");return;}
+    const voice=voices.find(v=>v.voiceURI===prefs.voice) || voices.find(v=>v.lang.toLowerCase().startsWith(navigator.language.slice(0,2).toLowerCase())) || voices[0];
+    const utterance=new SpeechSynthesisUtterance(phrase.text);utterance.voice=voice;utterance.lang=voice.lang;
+    utterance.onerror=e=>{if(e.error!=="interrupted" && e.error!=="canceled")notify("The device voice could not read this card.");};
+    speechSynthesis.cancel();speechSynthesis.speak(utterance);
+  }
   function announce(message) {
     const node = document.querySelector("#announcement");
     node.textContent = "";
@@ -68,6 +94,8 @@
     if (mode === "plan") root.innerHTML = planView();
     if (mode === "practice") root.innerHTML = practiceView();
     if (mode === "show") root.innerHTML = showView();
+    document.body.classList.toggle("focus-display",mode==="show" && focusDisplay);
+    scanner.afterRender();
     status();
     if (focus) root.focus({ preventScroll: true });
   }
@@ -96,23 +124,30 @@
   function practiceView() {
     const c=step();
     if (!c) return '<div class="empty panel"><h1>Add a step to practice</h1>' + button("plan", "Back to plan", "button primary") + '</div>';
-    return '<div class="mode-heading"><div><div class="line-label">Practice deck</div><h1>'+esc(deck.name)+'</h1></div>'+button("plan","Back to plan","button secondary")+'</div>' +
+    if(practiceDone) return '<section class="finish panel"><span class="finish-mark" aria-hidden="true">✓</span><div class="line-label">'+esc(deck.name)+'</div><h1>Practice complete</h1><p>You reached the end of your '+deck.cues.length+' steps. You can repeat the deck or keep a communication card ready.</p><div class="heading-actions">'+
+      button("restart","Practice again","button primary",'data-scan-order="10"')+button("show","Show a card","button secondary",'data-scan-order="20"')+button("plan","Back to plan","text-button",'data-scan-order="60"')+'</div></section>'+scanBar();
+    return '<div class="mode-heading"><div><div class="line-label">Practice deck</div><h1>'+esc(deck.name)+'</h1></div>'+button("plan","Back to plan","button secondary",'data-scan-order="60"')+'</div>' +
       '<section class="practice-card panel"><div class="practice-image">'+visual(c)+'</div><div class="practice-copy"><div class="line-label">Step '+number(selected+1)+' of '+number(deck.cues.length)+'</div><h2>'+esc(c.title)+'</h2><p>'+esc(c.action)+'</p>'+
-      (c.say ? button("step-phrase",mark("“")+" Show what I can say","button secondary") : "") +
-      (c.alternative ? button("backup",(reveal?"Hide":"Show")+" backup plan","text-button", 'aria-expanded="'+reveal+'"') : "")+
+      (c.say ? button("step-phrase",mark("“")+" Show what I can say","button secondary",'data-scan-order="20"') : "") +
+      (c.alternative ? button("backup",(reveal?"Hide":"Show")+" backup plan","text-button", 'data-scan-order="30" aria-expanded="'+reveal+'"') : "")+
       (reveal && c.alternative ? '<div class="backup"><strong>If plans change</strong><p>'+esc(c.alternative)+'</p></div>' : "")+
-      '</div></section><div class="practice-controls">'+button("previous",mark("←")+" Previous","button secondary",selected===0?"disabled":"")+
-      button("next",selected===deck.cues.length-1?"Finish practice "+mark("✓"):"Next step "+mark("→"),"button primary")+'</div>';
+      '</div></section><div class="practice-controls">'+button("previous",mark("←")+" Previous","button secondary",'data-scan-order="40" '+(selected===0?"disabled":""))+
+      button("next",selected===deck.cues.length-1?"Finish practice "+mark("✓"):"Next step "+mark("→"),"button primary",'data-scan-order="10"')+'</div>'+scanBar();
   }
   function showView() {
     const cards=currentPhrases(), item=cards[phraseIndex];
     if (!item) return '<div class="empty panel"><h1>Add a phrase to show</h1><p>Write a quick phrase or add words to a step.</p>'+button("phrases","Edit quick phrases","button primary")+'</div>';
-    return '<div class="mode-heading"><div><div class="line-label">Communication card</div><h1>Show a card</h1></div>'+button("return",showReturn==="practice"?"Back to practice":"Back to plan","button secondary")+'</div>'+
+    const voices=localVoices();
+    return '<div class="mode-heading"><div><div class="line-label">Communication card</div><h1>Show a card</h1></div>'+button("return",showReturn==="practice"?"Back to practice":"Back to plan","button secondary",'data-scan-order="50"')+'</div>'+
       '<article class="communication"><div class="comm-label"><span>'+esc(item.label)+'</span><span>'+number(phraseIndex+1)+' / '+number(cards.length)+'</span></div><h2>'+esc(item.text)+'</h2></article>'+
-      '<div class="practice-controls">'+button("phrase-prev",mark("←")+" Previous card","button secondary",phraseIndex===0?"disabled":"")+
-      button("phrase-next","Next card "+mark("→"),"button primary",phraseIndex===cards.length-1?"disabled":"")+'</div>';
+      '<div class="show-tools"><div class="voice-actions">'+button("speak",mark("♪")+" Read aloud","button secondary",'data-scan-order="30" '+(voices.length?"":'disabled aria-describedby="voice-note"'))+
+      button("focus",focusDisplay?"Exit large display":"Large display","button secondary",'data-scan-order="40"')+'</div><div class="practice-controls">'+
+      button("phrase-prev",mark("←")+" Previous card","button secondary",'data-scan-order="20" '+(phraseIndex===0?"disabled":""))+
+      button("phrase-next","Next card "+mark("→"),"button primary",'data-scan-order="10" '+(phraseIndex===cards.length-1?"disabled":""))+'</div></div>'+
+      (voices.length?'':'<p class="voice-note" id="voice-note">Read aloud requires a local device voice.</p>')+scanBar();
   }
   function modal(title, content) {
+    if(scanner.enabled) scanner.pause();
     if (!sheet.open) restoreFocus=document.activeElement;
     sheetContent.innerHTML='<div class="sheet-head"><h2 id="sheet-title">'+esc(title)+'</h2>'+button("close","×","close-button",'aria-label="Close dialog"')+'</div>'+content;
     if (!sheet.open) sheet.showModal();
@@ -124,6 +159,8 @@
     if (restoreFocus?.isConnected) restoreFocus.focus({preventScroll:true});
     else root.focus({preventScroll:true});
     draftPhoto=null;photoBusy=false;
+    const speed=root.querySelector('[data-act="scan-speed"]');
+    if(speed)speed.textContent=(prefs.delay/1000)+" s per target";
   });
   function input(label,name,value,max,area=false,required=false) {
     const attr=' name="'+name+'" id="'+name+'" maxlength="'+max+'" '+(required?'required ':'')+'';
@@ -198,10 +235,16 @@
   }
   function access() {
     const check=(key,label,sub)=>'<label class="setting"><span><strong>'+label+'</strong><small>'+sub+'</small></span><input type="checkbox" data-pref="'+key+'" '+(prefs[key]?"checked":"")+'></label>';
-    modal("Privacy & access",'<div class="settings">'+check("large","Larger text","Increase text size throughout the studio.")+
+    const voices=localVoices();
+    modal("Privacy & access",'<div class="access-scan"><h3>One-switch practice</h3><p>Press Space or Enter when your choice has the dashed outline. Tab or Escape pauses the scan.</p>'+
+      '<label class="field" for="scan-delay"><span>Time on each target</span><select id="scan-delay">'+delays.map(v=>'<option value="'+v+'" '+(v===prefs.delay?"selected":"")+'>'+v/1000+' seconds</option>').join("")+'</select></label>'+
+      button("start-scan","Start a switch session","button primary")+'<a class="switch-link" href="?switch=1">Switch-ready opening link</a><small>From a fresh tab, you can also hold Space for one second.</small></div>'+
+      '<div class="settings">'+check("large","Larger text","Increase text size throughout the studio.")+
       check("contrast","Higher contrast","Strengthen borders and foreground colors.")+check("reduce","Reduce motion","Use immediate changes between views.")+
       check("remember","Remember in this browser","Off by default. Turning this off removes the saved browser copy.")+
-      '</div><p>Decks and photos stay on this device. A downloaded file can be shared by its owner.</p><div class="sheet-actions">'+button("close","Done","button primary")+'</div>');
+      '</div>'+(voices.length?'<label class="field voice-setting" for="voice-choice"><span>Local reading voice</span><select id="voice-choice"><option value="">Device default</option>'+
+        voices.map(v=>'<option value="'+esc(v.voiceURI)+'" '+(v.voiceURI===prefs.voice?"selected":"")+'>'+esc(v.name)+' · '+esc(v.lang)+'</option>').join("")+'</select></label>':'')+
+      '<p>Decks and photos stay on this device. A downloaded file can be shared by its owner.</p><div class="sheet-actions">'+button("close","Done","button primary")+'</div>');
   }
   function download(blob,name) {
     const url=URL.createObjectURL(blob),link=document.createElement("a");link.href=url;link.download=name;
@@ -213,9 +256,18 @@
   function changeMode(next) {
     if(next==="practice" && !step()) { notify("Add a step before practicing.");return; }
     if(next==="show" && mode!=="show") {showReturn=mode;phraseIndex=0;}
+    if(next!=="show")focusDisplay=false;
+    if(mode==="plan" && next==="practice")practiceDone=false;
+    if(next!=="show" && "speechSynthesis" in window)speechSynthesis.cancel();
     mode=next;reveal=false;render(true);window.scrollTo({top:0,behavior:"instant"});
   }
   function act(action,node) {
+    if(action==="start-scan"){startScan();return;}
+    if(action==="scan-toggle"){if(!scanner.enabled)scanner.start();else if(scanner.paused)scanner.resume();else scanner.pause();return;}
+    if(action==="scan-speed"){prefs.delay=delays[(delays.indexOf(prefs.delay)+1)%delays.length];save();render();announce("Scan interval "+prefs.delay/1000+" seconds.");return;}
+    if(action==="speak"){speak();return;}
+    if(action==="focus"){focusDisplay=!focusDisplay;render(true);window.scrollTo({top:0,behavior:"instant"});return;}
+    if(action==="restart"){selected=0;practiceDone=false;reveal=false;render(true);return;}
     if (["plan","practice","show"].includes(action)) {changeMode(action);return;}
     if (action==="select") {selected=Number(node.dataset.index);render();idFocus("row-"+selected);return;}
     if (action==="edit" || action==="add") {editStep(action==="add");return;}
@@ -238,13 +290,15 @@
     if(action==="return"){changeMode(showReturn);return;}
     if(action==="backup"){reveal=!reveal;render();root.querySelector('[data-act="backup"]')?.focus();return;}
     if(action==="previous" || action==="next"){
-      if(action==="next" && selected===deck.cues.length-1){changeMode("plan");notify("Practice complete.");return;}
+      if(action==="next" && selected===deck.cues.length-1){practiceDone=true;render(true);notify("Practice complete.");return;}
       selected=Math.max(0,Math.min(deck.cues.length-1,selected+(action==="next"?1:-1)));reveal=false;render(true);announce("Step "+(selected+1)+". "+step().title);return;
     }
     if(action==="phrase-prev" || action==="phrase-next"){phraseIndex=Math.max(0,Math.min(currentPhrases().length-1,phraseIndex+(action==="phrase-next"?1:-1)));render(true);announce(currentPhrases()[phraseIndex].text);}
   }
   document.addEventListener("click",e=>{const node=e.target.closest("[data-act]");if(node&&!node.disabled){e.preventDefault();act(node.dataset.act,node);}});
   document.addEventListener("change",e=>{
+    if(e.target.id==="scan-delay"){const value=Number(e.target.value);if(delays.includes(value)){prefs.delay=value;save();}return;}
+    if(e.target.id==="voice-choice"){prefs.voice=e.target.value;save();return;}
     if(e.target.id==="photo-file") {importPhoto(e.target.files[0]);return;}
     if(e.target.id==="import-file") {loadFile(e.target.files[0]);return;}
     const key=e.target.dataset.pref;
@@ -272,5 +326,17 @@
       phraseIndex=0;save();close();render(true);notify("Quick phrases saved.");
     }
   });
+  document.addEventListener("keydown",e=>{
+    if(sheet.open || scanner.enabled || e.altKey || e.ctrlKey || e.metaKey || e.target.closest("input,select,textarea,[contenteditable=true]"))return;
+    if(mode==="practice" && !practiceDone && ["ArrowLeft","ArrowRight"].includes(e.key)){
+      const target=root.querySelector('[data-act="'+(e.key==="ArrowLeft"?"previous":"next")+'"]');
+      if(target && !target.disabled){e.preventDefault();target.click();}
+    }else if(mode==="show" && ["ArrowLeft","ArrowRight"].includes(e.key)){
+      const target=root.querySelector('[data-act="'+(e.key==="ArrowLeft"?"phrase-prev":"phrase-next")+'"]');
+      if(target && !target.disabled){e.preventDefault();target.click();}
+    }else if(mode==="show" && focusDisplay && e.key==="Escape"){focusDisplay=false;render(true);}
+  });
   render();
+  if("speechSynthesis" in window)speechSynthesis.addEventListener("voiceschanged",()=>{if(mode==="show" && !scanner.enabled && !sheet.open)render();});
+  if(new URLSearchParams(location.search).get("switch")==="1")startScan();
 })();
