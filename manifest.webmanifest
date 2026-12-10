@@ -1,0 +1,14 @@
+{
+  "name": "Cue Card Studio",
+  "short_name": "Cue Cards",
+  "description": "Private visual rehearsal and portable communication cards for everyday errands.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f8f7ee",
+  "theme_color": "#f8f7ee",
+  "icons": [
+    { "src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
