@@ -1,39 +1,68 @@
 <!doctype html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f8f7ed">
-  <meta name="description" content="Build a private visual plan for everyday errands, rehearse it and take your communication cards with you.">
-  <title>Cue Card Studio</title>
-  <link rel="icon" href="./assets/icon-192.png">
-  <link rel="manifest" href="./manifest.webmanifest">
-  <link rel="stylesheet" href="./styles.css">
-  <script defer src="./deck.js"></script>
-  <script defer src="./switch.js"></script>
-  <script defer src="./app.js"></script>
-</head>
-<body>
-  <a href="#workspace" class="skip-link">Skip to workspace</a>
-  <header class="top">
-    <div class="top-inner">
-      <a class="brand" href="#workspace" data-act="plan" aria-label="Cue Card Studio home">
-        <span class="brand-mark" aria-hidden="true"><i></i><b></b></span><span>Cue Card Studio</span>
-      </a>
-      <nav class="modes" aria-label="Workspace modes">
-        <button type="button" data-act="plan">Plan</button>
-        <button type="button" data-act="practice">Practice</button>
-        <button type="button" data-act="show">Show a card</button>
-      </nav>
-      <button class="access-button" type="button" data-act="access"><span aria-hidden="true">☼</span> Access</button>
-    </div>
-  </header>
-  <main id="workspace" tabindex="-1"></main>
-  <footer class="footer"><span><span class="status-dot" aria-hidden="true"></span> <span id="storage-status">This tab only</span></span><button type="button" data-act="access">Privacy &amp; access</button></footer>
-  <dialog id="sheet" aria-labelledby="sheet-title"><div id="sheet-content"></div></dialog>
-  <section id="print-deck" aria-label="Printable pocket deck"></section>
-  <div id="announcement" class="sr-only" role="status" aria-atomic="true"></div>
-  <div id="toast" hidden></div>
-  <noscript><p class="no-script">Enable JavaScript to create or practice a deck. Exported pocket pages can be read without JavaScript.</p></noscript>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f8f7ed" />
+    <meta
+      name="description"
+      content="Build a private visual plan for everyday errands, rehearse it and take your communication cards with you."
+    />
+    <title>Cue Card Studio</title>
+    <link rel="icon" href="./assets/icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script defer src="./deck.js"></script>
+    <script defer src="./portable.js"></script>
+    <script defer src="./switch.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <a href="#workspace" class="skip-link">Skip to workspace</a>
+    <header class="top">
+      <div class="top-inner">
+        <a
+          class="brand"
+          href="#workspace"
+          data-act="plan"
+          aria-label="Cue Card Studio home"
+        >
+          <span class="brand-mark" aria-hidden="true"><i></i><b></b></span
+          ><span>Cue Card Studio</span>
+        </a>
+        <nav class="modes" aria-label="Workspace modes">
+          <button type="button" data-act="plan">Plan</button>
+          <button type="button" data-act="practice">Practice</button>
+          <button type="button" data-act="show">Show a card</button>
+        </nav>
+        <button class="access-button" type="button" data-act="access">
+          <span aria-hidden="true">☼</span> Access
+        </button>
+      </div>
+    </header>
+    <main id="workspace" tabindex="-1"></main>
+    <footer class="footer">
+      <span
+        ><span class="status-dot" aria-hidden="true"></span>
+        <span id="offline-status">Local workspace</span></span
+      ><button type="button" data-act="access">Privacy &amp; access</button>
+    </footer>
+    <dialog id="sheet" aria-labelledby="sheet-title">
+      <div id="sheet-content"></div>
+    </dialog>
+    <section id="print-deck" aria-label="Printable pocket deck"></section>
+    <div
+      id="announcement"
+      class="sr-only"
+      role="status"
+      aria-atomic="true"
+    ></div>
+    <div id="toast" hidden></div>
+    <noscript
+      ><p class="no-script">
+        Enable JavaScript to create or practice a deck. Exported pocket pages
+        can be read without JavaScript.
+      </p></noscript
+    >
+  </body>
 </html>

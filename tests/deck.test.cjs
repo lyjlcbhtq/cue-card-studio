@@ -1,6 +1,7 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const D = require("../deck.js");
+const Portable = require("../portable.js");
 
 test("all starting decks round-trip exactly and start independently", () => {
   for (const key of ["library", "parcel", "blank"]) {
@@ -11,7 +12,8 @@ test("all starting decks round-trip exactly and start independently", () => {
   }
 });
 test("reordering a step preserves its complete content", () => {
-  const { cues } = D.template(), original = cues[1];
+  const { cues } = D.template(),
+    original = cues[1];
   assert.equal(D.move(cues, 1, -1), 0);
   assert.equal(cues[0], original);
   assert.equal(D.move(cues, 0, -1), 0);
@@ -34,6 +36,61 @@ test("the selected communication phrase comes first and identical phrases appear
   deck.phrases.push(deck.cues[1].say);
   const out = D.communication(deck, 1);
   assert.equal(out[0].text, deck.cues[1].say);
-  assert.equal(new Set(out.map(item => item.text)).size, out.length);
+  assert.equal(new Set(out.map((item) => item.text)).size, out.length);
   assert.equal(D.communication(D.template("blank")).length, 3);
+});
+test("pasted directions stay verbatim in the action and require a bounded, nonempty list", () => {
+  const input =
+    "1. Go to the counter. 2. Ask for my parcel.\n• Keep the receipt.";
+  assert.deepEqual(
+    D.fromDirections(input).map((c) => c.action),
+    ["Go to the counter.", "Ask for my parcel.", "Keep the receipt."],
+  );
+  const long =
+    "Please check the printed reference against the collection notice before I sign this receipt.";
+  const c = D.fromDirections(long)[0];
+  assert.equal(c.action, long);
+  assert.ok(c.title.length <= 70);
+  assert.throws(() => D.fromDirections(""));
+  assert.throws(() => D.fromDirections("a".repeat(261)));
+});
+test("a words-only export excludes every private deck field, photo and step title", () => {
+  const deck = D.template();
+  deck.name = "PRIVATE TITLE";
+  deck.note = "PRIVATE VISIT";
+  deck.cues[0].title = "PRIVATE STEP";
+  deck.cues[0].alternative = "PRIVATE PLAN";
+  deck.cues[0].action = "PRIVATE NOTE";
+  const html = Portable.portable(
+    deck,
+    { scope: "phrases", pictures: true },
+    { arrival: "https://example.com/image.png" },
+  );
+  assert.ok(!html.includes("PRIVATE"));
+  assert.ok(!html.includes("https://example.com"));
+  assert.ok(!html.includes("<img"));
+  assert.ok(html.includes("My communication cards"));
+  assert.ok(html.includes(deck.cues[0].say));
+  assert.ok(!html.includes("<script"));
+  assert.ok(html.includes("default-src 'none'"));
+  const one = Portable.portable(
+    deck,
+    { scope: "phrases", phraseIndices: [1] },
+    {},
+  );
+  assert.ok(one.includes(deck.cues[1].say));
+  assert.ok(!one.includes(deck.cues[0].say));
+});
+test("full pocket pages escape literal user markup and support a low-ink version", () => {
+  const deck = D.template();
+  deck.cues[0].title = "<b>My own words</b>";
+  const html = Portable.portable(
+    deck,
+    { scope: "all", pictures: false },
+    { arrival: "data:image/webp;base64,UklGRabc" },
+  );
+  assert.ok(html.includes("&lt;b&gt;My own words&lt;/b&gt;"));
+  assert.ok(!html.includes("<img"));
+  assert.ok(html.includes("If plans change"));
+  assert.ok(Portable.phrases(deck).includes(deck.cues[1].say));
 });
