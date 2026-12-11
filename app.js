@@ -24,7 +24,8 @@
     restoreFocus = null,
     draftPhoto = null,
     photoBusy = false;
-  let toastTimer,
+  let announcementTimer,
+    toastTimer,
     undo = null;
   let practiceDone = false,
     focusDisplay = false;
@@ -159,8 +160,9 @@
   }
   function announce(message) {
     const node = document.querySelector("#announcement");
+    clearTimeout(announcementTimer);
     node.textContent = "";
-    setTimeout(() => {
+    announcementTimer = setTimeout(() => {
       node.textContent = message;
     }, 25);
   }
@@ -1077,6 +1079,7 @@
     }
     if (action === "focus") {
       focusDisplay = !focusDisplay;
+      if (focusDisplay) announce(currentPhrases()[phraseIndex].text);
       render(true);
       window.scrollTo({ top: 0, behavior: "instant" });
       return;
