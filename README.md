@@ -2,7 +2,7 @@
 
 Prepare an errand one step at a time. Each cue can hold a picture, an action, words to show someone, and a backup for when the visit goes differently. A library pickup and a post office visit are ready to edit. A blank deck works for a different routine.
 
-[Open the studio](https://lyjlcbhtq.github.io/cue-card-studio/) · [Open directly in one-switch practice](https://lyjlcbhtq.github.io/cue-card-studio/?switch=1) · [Watch the captioned demonstration](submission/cue-card-studio-demo.mp4)
+[Open the studio](https://lyjlcbhtq.github.io/cue-card-studio/) · [Open directly in one-switch practice](https://lyjlcbhtq.github.io/cue-card-studio/?switch=1) · [Watch the captioned demonstration](https://lyjlcbhtq.github.io/cue-card-studio/submission/cue-card-studio-demo.mp4)
 
 ![Library pickup plan with four editable steps, a visual cue and communication phrases.](submission/screenshots/00-cover.png)
 
