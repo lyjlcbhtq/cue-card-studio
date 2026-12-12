@@ -32,8 +32,9 @@
   let pendingDirections = [],
     printPrepared = false;
   const embedded = new Map();
+  let saved = null, storageWarning = "", removalPending = false;
   try {
-    const saved = localStorage.getItem(storeKey);
+    saved = localStorage.getItem(storeKey);
     if (saved) {
       const record = JSON.parse(saved);
       deck = D.decode(record.document);
@@ -53,7 +54,7 @@
       };
     }
   } catch {
-    /* Storage availability varies on private devices. The sample works in memory. */
+    if (saved) storageWarning = "The saved deck could not be opened. The sample is in this tab only. Turning on Remember will replace the unreadable copy.";
   }
   const esc = (s) =>
     String(s ?? "").replace(
@@ -176,30 +177,59 @@
     }, 4200);
     announce(message);
   }
-  function save() {
-    if (!prefs.remember) return;
+  function stopStaleWrites() {
+    prefs.remember = removalPending = false;
+    storageWarning = "The browser copy changed or was removed in another tab. Download your editable deck before reloading to see that change.";
+    status();
+  }
+  window.addEventListener("storage", (event) => {
+    if ((event.key === storeKey || event.key === null) &&
+        (prefs.remember || removalPending) && event.newValue !== saved)
+      stopStaleWrites();
+  });
+  function save(remove = false) {
+    if (!remove && (!prefs.remember || removalPending)) return;
     try {
-      localStorage.setItem(
-        storeKey,
-        JSON.stringify({ document: D.encode(deck), prefs }),
-      );
-    } catch {
-      prefs.remember = false;
-      try {
+      if (localStorage.getItem(storeKey) !== saved) {
+        stopStaleWrites();
+        return;
+      }
+      if (remove) {
         localStorage.removeItem(storeKey);
-      } catch {}
-      notify(
-        "Device storage is full or unavailable. Keep this tab open or export your deck.",
-      );
+        saved = null;
+      } else {
+        const next = JSON.stringify({ document: D.encode(deck), prefs });
+        localStorage.setItem(storeKey, next);
+        saved = next;
+      }
+      storageWarning = "";
+      removalPending = false;
+    } catch {
+      // A failed write must leave the last readable copy intact.
+      removalPending = remove;
+      if (!saved) prefs.remember = false;
+      storageWarning = remove
+        ? "The browser copy could not be removed. Saving has stopped. Turn Remember off again to retry removal."
+        : "Changes are unsaved. Storage is full or unavailable. Download an editable deck before closing this tab.";
     }
     status();
+  }
+  function notifyChange(message) {
+    notify(storageWarning || message);
   }
   function status() {
     const storage = document.querySelector("#storage-status");
     if (storage)
-      storage.textContent = prefs.remember
-        ? "Saved in this browser"
-        : "This tab only";
+      storage.textContent = removalPending ? "Removal failed" :
+        storageWarning ? "Unsaved changes" :
+        prefs.remember ? "Saved in this browser" : "This tab only";
+    const remember = sheetContent.querySelector('[data-pref="remember"]');
+    if (remember) remember.checked = prefs.remember || removalPending;
+    for (const id of ["#storage-warning", "#access-warning"]) {
+      const warning = document.querySelector(id);
+      if (warning && warning.textContent !== storageWarning)
+        warning.textContent = storageWarning;
+    }
     document.documentElement.dataset.large = String(prefs.large);
     document.documentElement.dataset.contrast = String(prefs.contrast);
     document.documentElement.dataset.reduce = String(prefs.reduce);
@@ -331,6 +361,7 @@
       .join("");
     return (
       heading +
+      '<p class="form-error" id="storage-warning" role="alert"></p>' +
       '<div class="plan-grid"><section class="preview panel" aria-labelledby="preview-title"><div class="panel-bar"><h2 id="preview-title">Cue preview</h2>' +
       (item ? button("edit", mark("✎") + " Edit step", "text-button") : "") +
       "</div>" +
@@ -737,7 +768,7 @@
     if (!file) return;
     try {
       if (file.size > D.LIMIT.file)
-        throw new Error("Choose a deck file under 12 MB.");
+        throw new Error("Choose a deck file up to " + D.LIMIT.file / 1e6 + " MB.");
       confirmReplacement(D.decode(await file.text()));
     } catch (e) {
       const node = document.querySelector("#import-error");
@@ -849,7 +880,7 @@
           "Remember in this browser",
           "Off by default. Turning this off removes the saved browser copy.",
         ) +
-        "</div>" +
+        '</div><p class="form-error" id="access-warning" role="alert"></p>' +
         (voices.length
           ? '<label class="field voice-setting" for="voice-choice"><span>Local reading voice</span><select id="voice-choice"><option value="">Device default</option>' +
             voices
@@ -872,6 +903,7 @@
         button("close", "Done", "button primary") +
         "</div>",
     );
+    status();
   }
   function download(blob, name) {
     const url = URL.createObjectURL(blob),
@@ -1147,7 +1179,7 @@
       close();
       save();
       render(true);
-      notify("Deck opened.");
+      notifyChange("Deck opened.");
       return;
     }
     if (action === "earlier" || action === "later") {
@@ -1181,7 +1213,7 @@
       save();
       close();
       render(true);
-      notify("Step restored.");
+      notifyChange("Step restored.");
       return;
     }
     if (action === "remove-photo") {
@@ -1284,12 +1316,7 @@
     const key = e.target.dataset.pref;
     if (!Object.hasOwn(defaultPrefs, key)) return;
     prefs[key] = e.target.checked;
-    if (key === "remember" && !prefs.remember) {
-      try {
-        localStorage.removeItem(storeKey);
-      } catch {}
-    }
-    save();
+    save(key === "remember" && !prefs.remember);
     status();
   });
   document.addEventListener("submit", (e) => {
@@ -1322,7 +1349,7 @@
       save();
       mode = "plan";
       render(true);
-      notify(items.length + " steps added.");
+      notifyChange(items.length + " steps added.");
       return;
     }
     if (form.id === "edit-form") {
@@ -1348,7 +1375,7 @@
       save();
       close();
       render(true);
-      notify("Step saved.");
+      notifyChange("Step saved.");
     } else if (form.id === "details-form") {
       const f = new FormData(form);
       try {
@@ -1364,7 +1391,7 @@
       save();
       close();
       render(true);
-      notify("Deck details saved.");
+      notifyChange("Deck details saved.");
     } else if (form.id === "phrases-form") {
       try {
         deck = D.validate({
@@ -1383,7 +1410,7 @@
       save();
       close();
       render(true);
-      notify("Quick phrases saved.");
+      notifyChange("Quick phrases saved.");
     }
   });
   document.addEventListener("keydown", (e) => {

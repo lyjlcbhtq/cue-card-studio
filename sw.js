@@ -1,7 +1,7 @@
 "use strict";
 const prefix =
   "cue-card-studio:" + new URL(self.registration.scope).pathname + ":";
-const cacheName = prefix + "1.0.1";
+const cacheName = prefix + "1.0.2";
 const core = [
   "./",
   "./index.html",

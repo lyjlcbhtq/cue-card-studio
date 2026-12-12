@@ -11,6 +11,18 @@ test("all starting decks round-trip exactly and start independently", () => {
     assert.ok(!D.template(key).phrases.includes("Mine."));
   }
 });
+test("the largest permitted photo deck can be reopened after export", () => {
+  const deck = D.template();
+  const data = "data:image/jpeg;base64,/9j/" + "A".repeat(D.LIMIT.photo - 28);
+  deck.cues = Array.from({ length: D.LIMIT.cues }, () => ({
+    ...deck.cues[0],
+    photo: { alt: "Door", data },
+  }));
+  const file = D.encode(deck);
+  assert.ok(Buffer.byteLength(file) <= D.LIMIT.file);
+  assert.equal(D.decode(file).cues.at(-1).photo.data, data);
+});
+
 test("reordering a step preserves its complete content", () => {
   const { cues } = D.template(),
     original = cues[1];

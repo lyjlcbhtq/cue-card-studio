@@ -7,7 +7,7 @@
   "use strict";
   const FORMAT = "cue-card-studio";
   const VERSION = 1;
-  const LIMIT = { cues: 24, phrases: 12, file: 12_000_000, photo: 750_000 };
+  const LIMIT = { cues: 24, phrases: 12, file: 19_000_000, photo: 750_000 };
   const choices = {
     arrival: {
       name: "Library entrance",
@@ -202,7 +202,7 @@
   }
   function decode(contents) {
     if (typeof contents !== "string" || contents.length > LIMIT.file)
-      throw new Error("Choose a deck file under 12 MB.");
+      throw new Error("Choose a deck file up to " + LIMIT.file / 1e6 + " MB.");
     let packet;
     try {
       packet = JSON.parse(contents);
